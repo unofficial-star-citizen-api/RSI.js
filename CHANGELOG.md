@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Stable releases are also published to GitHub Packages (dist-tag `latest`), alongside npm. Release candidates from `staging` stay on GitHub Packages under `next`.
 - **Breaking:** network failures (timeout, DNS failure, connection reset) throw `RSIHttpError` instead of a raw axios error. The axios error is kept in the stack trace as `Caused by:`.
 - Every command that fails on an unexpected HTTP status throws `RSIHttpError` instead of a plain `RSIError`. Messages are unchanged, and `instanceof RSIError` still matches, but `getStatus()` now suggests `502` instead of `500`.
 - `versions.spectrum` reads threads through `rsi.spectrum`, from the Spectrum v2 API that the website uses. An unsuccessful payload now throws `Spectrum query failed (<code>: <message>)`.
