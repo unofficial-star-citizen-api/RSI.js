@@ -1,6 +1,7 @@
 import { HttpClient } from '@/http-client';
-import { RSIError } from '@/errors';
+import { RSIError, RSIHttpError } from '@/errors';
 import { createLogger } from '@/logger';
+import { RSIStarSystemNotFoundError } from './errors';
 import { RSIStarMapStarSystem, RSIStarMapStarSystemResponse } from './interfaces/star-system.interface';
 
 /**
@@ -19,18 +20,22 @@ export class StarmapStarSystems
     this.httpClient = httpClient;
   }
 
-  async getByCode(code: string): Promise<RSIStarMapStarSystem | null>
+  async getByCode(code: string): Promise<RSIStarMapStarSystem>
   {
     this.logger.info('Fetching starmap star system', { code });
 
     const req = await this.httpClient.post<RSIStarMapStarSystemResponse>(this.urlStarSystem.replace('{0}', code));
     if (req === null || req.status !== 200)
-      throw new RSIError(`Failed to retrieve star system data from ${this.urlStarSystem.replace('{0}', code)}`);
+      throw new RSIHttpError(`Failed to retrieve star system data from ${this.urlStarSystem.replace('{0}', code)}`, req?.status, req?.config?.url);
 
     const resp = req.data;
     if (resp.success !== 1 || !resp.data)
       throw new RSIError(`Star system data retrieval failed with code: ${resp.code}, message: ${resp.msg}`);
 
-    return resp.data.resultset.at(0) ?? null;
+    const starSystem = resp.data.resultset.at(0);
+    if (!starSystem)
+      throw new RSIStarSystemNotFoundError(code);
+
+    return starSystem;
   }
 }

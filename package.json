@@ -37,9 +37,9 @@
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test",
     "ci": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build",
     "prepare": "pnpm run build",
-    "docs": "typedoc",
-    "docs:watch": "typedoc --watch",
-    "docs:check": "typedoc --treatValidationWarningsAsErrors && pnpm run docs:links",
+    "docs": "node scripts/sync-changelog.mjs && typedoc",
+    "docs:watch": "node scripts/sync-changelog.mjs && typedoc --watch",
+    "docs:check": "pnpm run docs --treatValidationWarningsAsErrors && pnpm run docs:links",
     "docs:links": "node scripts/check-docs-links.mjs",
     "docs:serve": "pnpm dlx serve site"
   },

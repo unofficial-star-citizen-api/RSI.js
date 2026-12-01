@@ -1,5 +1,5 @@
+import { RSIError, RSIHttpError } from '@/errors';
 import { HttpClient } from '@/http-client';
-import { RSIError } from '@/errors';
 import { createLogger } from '@/logger';
 import { load } from 'cheerio';
 import { RSIOrganizationNotFoundError } from './errors';
@@ -26,9 +26,9 @@ export function searchMembers(httpClient: HttpClient, loggerName = 'Organization
       search: params.search,
       rank: params.rankIndex,
       role: params.roleIndex,
-      isMainOrg: params.isMainOrg ? 0 : 1,
+      isMainOrg: params.isMainOrg ? '0' : '1',
       page: params.page,
-      pageSize: params.pageSize,
+      pageSize: 32,
     };
 
     const response = await httpClient.post<RSIOrganizationResponse>(urlOrganizationMembers, payload);
@@ -39,7 +39,7 @@ export function searchMembers(httpClient: HttpClient, loggerName = 'Organization
 
     if (response.status !== 200)
     {
-      throw new RSIError(`HTTP request failed while retrieving organization members data, status code: ${response.status}`);
+      throw new RSIHttpError(`HTTP request failed while retrieving organization members data, status code: ${response.status}`, response.status, response.config?.url);
     }
 
     if (response.data.success !== 1)

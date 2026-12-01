@@ -146,3 +146,5 @@ dist
 
 # Generated documentation site (pnpm run docs)
 site/
+# Generated from CHANGELOG.md (scripts/sync-changelog.mjs)
+docs/changelog.md

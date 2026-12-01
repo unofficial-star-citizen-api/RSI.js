@@ -1,6 +1,6 @@
 import { HttpHelper } from '@/helpers/http.helper';
 import { HttpClient } from '@/http-client';
-import { RSIError } from '@/errors';
+import { RSIHttpError } from '@/errors';
 import { createLogger } from '@/logger';
 import { CheerioAPI, load } from 'cheerio';
 import { RSIUserNotFoundError } from './errors';
@@ -59,11 +59,11 @@ export class Users
    * const rsi = new RSI();
    * const profile = await rsi.users.getProfile('Dymerz');
    *
-   * console.log(profile?.display, profile?.enlisted); // enlisted is an ISO date string
-   * console.log(profile?.meta.url);                   // https://robertsspaceindustries.com/citizens/Dymerz
+   * console.log(profile.display, profile.enlisted); // enlisted is an ISO date string
+   * console.log(profile.meta.url);                   // https://robertsspaceindustries.com/citizens/Dymerz
    * ```
    */
-  public async getProfile(userHandle: string): Promise<RSIUserProfile | null>
+  public async getProfile(userHandle: string): Promise<RSIUserProfile>
   {
     this.logger.info('Fetching user profile', { userHandle });
 
@@ -76,7 +76,7 @@ export class Users
       throw new RSIUserNotFoundError(userHandle);
 
     if (response.status !== 200)
-      throw new RSIError(`Failed to retrieve user profile data from ${url}`);
+      throw new RSIHttpError(`Failed to retrieve user profile data from ${url}`, response.status, response.config?.url);
 
     // Get HTML contents
     const $ = load(response.data);
@@ -126,11 +126,11 @@ export class Users
    * const rsi = new RSI();
    * const result = await rsi.users.getOrganization('Dymerz');
    *
-   * console.log(result?.organization.info.name, result?.organization.info.rank);
-   * console.log(result?.affiliations.map(org => org.sid));
+   * console.log(result.organization.info.name, result.organization.info.rank);
+   * console.log(result.affiliations.map(org => org.sid));
    * ```
    */
-  public async getOrganization(userHandle: string): Promise<RSIUserOrganization | null>
+  public async getOrganization(userHandle: string): Promise<RSIUserOrganization>
   {
     this.logger.info('Fetching user organizations', { userHandle });
 
@@ -143,7 +143,7 @@ export class Users
       throw new RSIUserNotFoundError(userHandle);
 
     if (response.status !== 200)
-      throw new RSIError(`Failed to retrieve user organization data from ${url}`);
+      throw new RSIHttpError(`Failed to retrieve user organization data from ${url}`, response.status, response.config?.url);
 
     // Get HTML contents
     const $ = load(response.data);
