@@ -5,14 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.8.4] - TBD
+## [1.0.1] - TBD
 
 ### Added
 
 - `RSINotFoundError` (status `404`, with `resource` and `identifier`), the base class of every "resource does not exist" error. `RSIUserNotFoundError` and `RSIOrganizationNotFoundError` now extend it.
 - `RSIShipNotFoundError`, `RSIShipChassisNotFoundError`, `RSIStarSystemNotFoundError`, `RSICelestialObjectNotFoundError` and `RSIProgressTrackerTeamNotFoundError`.
 - `RSIHttpError` (extends `RSIError`) for an unreachable RSI or an unexpected HTTP status, with the upstream `status` (`undefined` when no response arrived) and `url`.
-- `rsi.spectrum` module for the Spectrum forums: `getCommunities`, `getChannels`, `getThreads` (pagination, sort order, label filter) and `getThread`, which returns the opening post as normalized text, image and video blocks, its plain text, its links and its tracked replies.
+- `rsi.spectrum` module for the Spectrum forums: `getCommunities`, `getChannels`, `getThreads` (pagination, sort order, label filter, and a `communityId` option used to build thread page URLs) and `getThread`, which returns the opening post as normalized text, image and video blocks, its plain text, its links and its tracked replies.
 - `RSISpectrumThreadNotFoundError`, `RSISpectrumChannelNotFoundError` and `RSISpectrumCommunityNotFoundError`.
 - `roadmaps.getBoards()`: every roadmap board with its name, Markdown description (which announces the current game versions on the Star Citizen board), notification banner, images and last update date, without its releases.
 
