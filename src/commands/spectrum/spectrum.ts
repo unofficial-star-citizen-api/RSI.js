@@ -167,13 +167,13 @@ export class Spectrum
    * Pinned threads come first and are only returned on page `1`; pages after the first
    * hold the next threads of the channel in the requested order.
    *
-   * Thread page URLs (`meta.url`) assume a channel of the Star Citizen community, the only
-   * public one.
+   * Thread page URLs (`meta.url`) are built for the community given in `params.communityId`
+   * (default Star Citizen), as the API does not return it with threads.
    *
    * @param channelId - Channel ID, for example {@link RSISpectrumChannelId.PatchNotes}
-   * @param params - Page, sort order and label filter
+   * @param params - Page, sort order, label filter and community of the channel
    * @returns The threads of the page; an empty array past the last page
-   * @throws Error if `channelId`, `params.page` or `params.labelId` is not a positive integer
+   * @throws Error if `channelId`, `params.page`, `params.labelId` or `params.communityId` is not a positive integer
    * @throws {@link RSISpectrumChannelNotFoundError} if no channel has this ID
    * @throws {@link RSIHttpError} if RSI cannot be reached or answers with a non-200 status
    * @throws {@link RSIError} if RSI answers with an unsuccessful payload
@@ -192,12 +192,13 @@ export class Spectrum
   public async getThreads(channelId: number, params: RSISpectrumThreadsParams = {}): Promise<RSISpectrumThread[]>
   {
     const {
-      page = 1, sort = RSISpectrumThreadSort.Newest, labelId 
+      page = 1, sort = RSISpectrumThreadSort.Newest, labelId, communityId = RSISpectrumCommunityId.StarCitizen
     } = params;
     this.assertId(channelId, 'channel ID');
     this.assertId(page, 'page');
     if (labelId !== undefined)
       this.assertId(labelId, 'label ID');
+    this.assertId(communityId, 'community ID');
 
     this.logger.info('Fetching Spectrum threads', {
       channelId, page, sort, labelId 
@@ -216,7 +217,7 @@ export class Spectrum
       .filter(thread => page === 1 || !thread.isPinned)
       .map(thread => ({
         meta: {
-          url: this.threadUrl(RSISpectrumCommunityId.StarCitizen, thread.channelId, thread.slug)
+          url: this.threadUrl(communityId, thread.channelId, thread.slug)
         },
         id: thread.id,
         slug: thread.slug,
@@ -365,9 +366,10 @@ export class Spectrum
     return channel ? `${channel}/thread/${slug}` : undefined;
   }
 
-  private toIsoDate(seconds: number): string
+  private toIsoDate(seconds: number | null | undefined): string | undefined
   {
-    return new Date(seconds * 1000).toISOString();
+    const date = new Date(Number(seconds) * 1000);
+    return seconds == null || isNaN(date.getTime()) ? undefined : date.toISOString();
   }
 
   private toLabel(label: SpectrumRawLabel): RSISpectrumLabel | undefined
@@ -405,13 +407,17 @@ export class Spectrum
     };
   }
 
-  private toMemberV2(member: SpectrumRawMemberV2): RSISpectrumMember
+  private toMemberV2(member: SpectrumRawMemberV2 | null | undefined): RSISpectrumMember | undefined
   {
+    if (member == null || typeof member !== 'object' || !member.nickname)
+      return undefined;
     return this.toMember(member.id, member.nickname, member.displayname, member.avatar, member.isGm, member.meta?.badges);
   }
 
-  private toMemberV1(member: SpectrumRawMemberV1): RSISpectrumMember
+  private toMemberV1(member: SpectrumRawMemberV1 | null | undefined): RSISpectrumMember | undefined
   {
+    if (member == null || typeof member !== 'object' || !member.nickname)
+      return undefined;
     return this.toMember(Number(member.id), member.nickname, member.displayname, member.avatar, member.isGM, member.meta?.badges);
   }
 }

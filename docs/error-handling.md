@@ -19,6 +19,9 @@ Every upstream failure is an `RSIError`, or a subclass of it. `getStatus()` retu
 | {@link RSIStarSystemNotFoundError} | The star system code does not exist | `404` |
 | {@link RSICelestialObjectNotFoundError} | The celestial object code does not exist | `404` |
 | {@link RSIProgressTrackerTeamNotFoundError} | The progress tracker team slug does not exist | `404` |
+| {@link RSISpectrumCommunityNotFoundError} | The Spectrum community ID does not exist | `404` |
+| {@link RSISpectrumChannelNotFoundError} | The Spectrum channel ID does not exist | `404` |
+| {@link RSISpectrumThreadNotFoundError} | The Spectrum thread slug does not exist | `404` |
 | {@link RSIHttpError} | RSI could not be reached (timeout, DNS failure, connection reset) or answered with an unexpected HTTP status. Exposes `status` (`undefined` when no response arrived) and `url` | `502` |
 | {@link RSIError} | Base class of every error above. Thrown as-is when RSI returned an empty body, `success !== 1`, or a page the scraper can no longer parse | `500` |
 | `Error` | Invalid input, such as a malformed handle, an unknown timetable, or a bad telemetry version. Thrown before any request is sent | n/a |

@@ -81,25 +81,52 @@ export class SpectrumContentHelper
     const getEntity = (key: number): SpectrumRawDraftEntity | undefined =>
       Array.isArray(entityMap) ? entityMap[key] : entityMap[String(key)];
 
-    return (data?.blocks ?? []).map(block => ({
-      style: block.type as RSISpectrumParagraphStyle,
-      text: block.text,
-      depth: block.depth ?? 0,
-      inlineStyles: (block.inlineStyleRanges ?? []).map(({
-        offset, length, style 
-      }) => ({
-        offset, length, style 
-      })),
-      links: (block.entityRanges ?? []).flatMap((range): RSISpectrumLink[] =>
-      {
-        const entity = getEntity(range.key);
-        if (entity?.type !== 'LINK' || typeof entity.data !== 'object')
-          return [];
+    return (data?.blocks ?? []).map(block =>
+    {
+      const text = block.text ?? '';
+      const toIndex = SpectrumContentHelper.codePointToIndex(text);
 
-        const url = HttpClient.toAbsoluteUrl(entity.data.href ?? entity.data.url);
-        return url ? [{ text: block.text.substring(range.offset, range.offset + range.length), url }] : [];
-      })
-    }));
+      return {
+        style: block.type as RSISpectrumParagraphStyle,
+        text,
+        depth: block.depth ?? 0,
+        inlineStyles: (block.inlineStyleRanges ?? []).map(({
+          offset, length, style
+        }) =>
+        {
+          const start = toIndex(offset);
+          return {
+            offset: start, length: toIndex(offset + length) - start, style 
+          };
+        }),
+        links: (block.entityRanges ?? []).flatMap((range): RSISpectrumLink[] =>
+        {
+          const entity = getEntity(range.key);
+          if (entity?.type !== 'LINK' || typeof entity.data !== 'object')
+            return [];
+
+          const url = HttpClient.toAbsoluteUrl(entity.data.href ?? entity.data.url);
+          return url ? [{ text: text.substring(toIndex(range.offset), toIndex(range.offset + range.length)), url }] : [];
+        })
+      };
+    });
+  }
+
+  /**
+   * Draft.js `convertToRaw` counts range offsets and lengths in Unicode code points,
+   * while JavaScript strings are indexed in UTF-16 code units: an emoji is one code point
+   * but two code units. Returns a converter from a code point offset to a string index.
+   *
+   * @param text - Text the ranges apply to
+   * @returns The converter; offsets out of range are clamped to the text
+   */
+  private static codePointToIndex(text: string): (codePoint: number) => number
+  {
+    const indexes = [0];
+    for (const char of text)
+      indexes.push(indexes[indexes.length - 1] + char.length);
+
+    return codePoint => indexes[Math.min(Math.max(codePoint, 0), indexes.length - 1)];
   }
 
   private static parseImages(uploads: SpectrumRawUpload[] | undefined): RSISpectrumImage[]

@@ -63,8 +63,8 @@ export interface SpectrumRawThreadV2
   channelId: number;
   slug: string;
   subject: string;
-  createdAt: number;
-  modifiedAt: number;
+  createdAt: number | null;
+  modifiedAt: number | null;
   isPinned: boolean;
   isLocked: boolean;
   isErased: boolean;
@@ -72,7 +72,7 @@ export interface SpectrumRawThreadV2
   viewsCount: number;
   votes: { count: number; voted: boolean; };
   label: SpectrumRawLabel;
-  member: SpectrumRawMemberV2;
+  member: SpectrumRawMemberV2 | null;
   firstTrackedReplyId: number | null;
 }
 
@@ -89,8 +89,8 @@ export interface SpectrumRawMemberV1
 export interface SpectrumRawThreadV1
 {
   id: string;
-  time_created: number;
-  time_modified: number;
+  time_created: number | null;
+  time_modified: number | null;
   channel_id: string;
   community_id: string;
   label_id: string | null;
@@ -99,7 +99,7 @@ export interface SpectrumRawThreadV1
   is_locked: boolean;
   is_pinned: boolean;
   is_erased: boolean;
-  member: SpectrumRawMemberV1;
+  member: SpectrumRawMemberV1 | null;
   replies_count: number;
   views_count: number;
   votes: { count: number; voted: number; };

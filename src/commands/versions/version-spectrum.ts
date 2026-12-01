@@ -15,8 +15,8 @@ type ThreadSubject = Pick<RSISpectrumThread, 'subject'>;
  * Game versions announced in the Spectrum patch-notes channel, with their release channel and PTU wave.
  * Access it through `rsi.versions.spectrum`. Exported as `VersionsSpectrum`.
  *
- * Every method reads the newest page of threads in the channel, through {@link Spectrum.getThreads}.
- * Use {@link Spectrum} directly for the thread details, such as build numbers in the post content.
+ * Every method reads the newest page of threads in the channel, through {@link SpectrumForum.getThreads | rsi.spectrum.getThreads}.
+ * Use {@link SpectrumForum | rsi.spectrum} directly for the thread details, such as build numbers in the post content.
  *
  * @category Commands
  * @hideconstructor

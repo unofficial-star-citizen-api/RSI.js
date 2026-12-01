@@ -109,9 +109,9 @@ export interface RSISpectrumLink
  */
 export interface RSISpectrumInlineStyle
 {
-  /** Index of the first formatted character in {@link RSISpectrumParagraph.text} */
+  /** Index of the first formatted character in {@link RSISpectrumParagraph.text}, in UTF-16 code units like any JavaScript string index */
   offset: number;
-  /** Number of formatted characters */
+  /** Number of formatted UTF-16 code units, so `text.substring(offset, offset + length)` is the formatted text */
   length: number;
   /** Formatting as reported by RSI, for example `BOLD`, `ITALIC`, `UNDERLINE` or `CODE` */
   style: string;

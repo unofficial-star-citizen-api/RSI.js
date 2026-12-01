@@ -21,12 +21,12 @@ export interface RSISpectrumThread
   channelId: number;
   /** Label the thread is tagged with, if any */
   label: RSISpectrumLabel | undefined;
-  /** Author of the thread */
-  author: RSISpectrumMember;
-  /** Creation date, as an ISO 8601 string */
-  createdAt: string;
-  /** Date of the last edit, as an ISO 8601 string */
-  modifiedAt: string;
+  /** Author of the thread; `undefined` when RSI returns none, for example for a deleted account */
+  author: RSISpectrumMember | undefined;
+  /** Creation date, as an ISO 8601 string; `undefined` when RSI returns none */
+  createdAt: string | undefined;
+  /** Date of the last edit, as an ISO 8601 string; `undefined` when RSI returns none */
+  modifiedAt: string | undefined;
   /** Whether the thread is pinned to the top of its channel */
   isPinned: boolean;
   /** Whether replies are closed */
@@ -126,6 +126,11 @@ export interface RSISpectrumThreadsParams
   sort?: RSISpectrumThreadSort;
   /** Only return threads tagged with this label, see {@link RSISpectrumChannel.labels} */
   labelId?: number;
+  /**
+   * Community the channel belongs to (default {@link RSISpectrumCommunityId.StarCitizen}).
+   * Only used to build thread page URLs (`meta.url`), which are `undefined` for communities without a known page
+   */
+  communityId?: number;
 }
 
 /**

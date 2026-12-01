@@ -149,7 +149,7 @@ describe('Spectrum', () =>
         votes: 99,
         firstTrackedReplyId: undefined
       });
-      expect(threads[0].author.badges).toContainEqual(expect.objectContaining({ name: 'Developer', icon: expect.stringMatching(/^https:\/\//) }));
+      expect(threads[0].author?.badges).toContainEqual(expect.objectContaining({ name: 'Developer', icon: expect.stringMatching(/^https:\/\//) }));
       expect(threads.find(thread => thread.subject.includes('13248297'))?.firstTrackedReplyId).toBe(9257137);
     });
 
@@ -172,6 +172,42 @@ describe('Spectrum', () =>
       await spectrum.getThreads(190048, { page: 3, sort: RSISpectrumThreadSort.Votes, labelId: 14664 });
 
       expect(spy).toHaveBeenCalledWith(expect.any(String), { channel_id: '190048', page: 3, sort: 'votes', label_id: '14664' });
+    });
+
+    test('builds thread URLs for the given community', async () =>
+    {
+      vi.spyOn(httpClient, 'post').mockResolvedValue(fixtureResponse('threads-p1'));
+
+      const [scThread] = await spectrum.getThreads(190048, { communityId: RSISpectrumCommunityId.StarCitizen });
+      const [otherThread] = await spectrum.getThreads(190048, { communityId: 4242 });
+
+      expect(scThread.meta.url).toMatch(/^https:\/\/robertsspaceindustries\.com\/spectrum\/community\/SC\/forum\/190048\/thread\//);
+      expect(otherThread.meta.url).toBeUndefined();
+    });
+
+    test('rejects an invalid community ID', async () =>
+    {
+      const spy = vi.spyOn(httpClient, 'post');
+
+      await expect(spectrum.getThreads(190048, { communityId: 0 })).rejects.toThrow('Invalid Spectrum community ID');
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    test('keeps threads without an author or dates', async () =>
+    {
+      const body = fixture('threads-p1');
+      body.data[0].member = null;
+      body.data[0].createdAt = null;
+      delete body.data[1].modifiedAt;
+      vi.spyOn(httpClient, 'post').mockResolvedValue(respond(body));
+
+      const threads = await spectrum.getThreads(RSISpectrumChannelId.PatchNotes);
+
+      expect(threads).toHaveLength(6);
+      expect(threads[0].author).toBeUndefined();
+      expect(threads[0].createdAt).toBeUndefined();
+      expect(threads[1].modifiedAt).toBeUndefined();
+      expect(threads[1].author).toBeDefined();
     });
 
     test('maps a thread label', async () =>
@@ -288,6 +324,30 @@ describe('Spectrum', () =>
       expect(thread.trackedReplies).toEqual([{ id: 9118520, author: 'Bault-CIG' }]);
       expect(thread.firstTrackedReplyId).toBe(9118520);
       expect(thread.repliesCount).toBe(361);
+    });
+
+    test('reads Draft.js offsets as code points, so emojis do not shift links and styles', async () =>
+    {
+      const body = fixture('thread-media');
+      const [textBlock] = body.data.content_blocks;
+      // Draft.js counts each emoji as 1: "status" starts at code point 10 but UTF-16 index 11
+      textBlock.data.blocks = [{
+        key: 'e1',
+        text: '🙂 See the status page 🚀',
+        type: 'unstyled',
+        depth: 0,
+        inlineStyleRanges: [{ offset: 10, length: 6, style: 'BOLD' }, { offset: 22, length: 1, style: 'ITALIC' }],
+        entityRanges: [{ offset: 10, length: 11, key: 0 }],
+        data: []
+      }];
+      vi.spyOn(httpClient, 'post').mockResolvedValue(respond(body));
+
+      const thread = await spectrum.getThread('media-test-post');
+      const [paragraph] = thread.content[0].type === RSISpectrumContentType.Text ? thread.content[0].paragraphs : [];
+
+      expect(paragraph.links).toEqual([{ text: 'status page', url: 'https://status.robertsspaceindustries.com/' }]);
+      expect(paragraph.inlineStyles).toEqual([{ offset: 11, length: 6, style: 'BOLD' }, { offset: 23, length: 2, style: 'ITALIC' }]);
+      expect(paragraph.inlineStyles.map(({ offset, length }) => paragraph.text.substring(offset, offset + length))).toEqual(['status', '🚀']);
     });
 
     test('parses text, image and video blocks', async () =>
