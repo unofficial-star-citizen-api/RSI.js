@@ -39,7 +39,7 @@ export default defineConfig(
   },
   // Node.js scripts
   {
-    files: ['*.mjs', '*.cjs', 'scripts/**/*.mjs'],
+    files: ['*.mjs', '*.cjs', 'scripts/**/*.mjs', '.claude/hooks/**/*.mjs'],
     languageOptions: {
       globals: {
         process: 'readonly',
