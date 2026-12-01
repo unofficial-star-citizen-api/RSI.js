@@ -2,7 +2,7 @@ name: CI/CD
 
 # Release flow (CURRENT_VERSION repository variable holds the last stable version):
 #   push to `staging` -> publish `X.Y.Z-rc.N` to GitHub Packages (dist-tag `next`), tag the commit `vX.Y.Z-rc.N`
-#   push to `main`  -> publish `X.Y.Z` from the latest rc tag reachable from main to npm (dist-tag `latest`),
+#   push to `main`  -> publish `X.Y.Z` from the latest rc tag reachable from main to npm and GitHub Packages (dist-tag `latest`),
 #                      tag the commit `vX.Y.Z` and set CURRENT_VERSION to `X.Y.Z`
 # Merge staging into main with a merge commit (not squash) so the rc tag stays in main's history.
 
@@ -121,9 +121,10 @@ jobs:
           package.tgz
         retention-days: 7
 
+  # Release candidates from staging (dist-tag `next`) and stable releases from main (dist-tag `latest`)
   publish-github:
     needs: build-and-test
-    if: needs.build-and-test.outputs.target == 'github'
+    if: needs.build-and-test.outputs.version != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -142,11 +143,22 @@ jobs:
           name: package-artifacts
 
       - name: Publish to GitHub Packages
-        run: npm publish package.tgz --access private --tag next --registry https://npm.pkg.github.com
+        shell: bash
+        run: |
+          DIST_TAG="${{ needs.build-and-test.outputs.target == 'npm' && 'latest' || 'next' }}"
+          NAME=$(tar -xOzf package.tgz package/package.json | node -p "JSON.parse(require('fs').readFileSync(0)).name")
+          VERSION="${{ needs.build-and-test.outputs.version }}"
+          if npm view "$NAME@$VERSION" version --registry https://npm.pkg.github.com >/dev/null 2>&1; then
+            echo "::notice::$NAME@$VERSION is already on GitHub Packages, skipping"
+            exit 0
+          fi
+          npm publish package.tgz --access private --tag "$DIST_TAG" --registry https://npm.pkg.github.com
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Stable releases are tagged by publish-npm
       - name: Tag staged release
+        if: needs.build-and-test.outputs.target == 'github'
         run: gh api repos/${{ github.repository }}/git/refs -f ref="refs/tags/v${{ needs.build-and-test.outputs.version }}" -f sha="${{ github.sha }}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
